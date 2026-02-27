@@ -1,0 +1,22 @@
+<div class="overlay">
+  <div class="modal">
+    <h3>Add Order</h3>
+
+    <form (ngSubmit)="submit()" #form="ngForm">
+      <div class="form-group">
+        <label>Amount</label>
+        <input type="number" [(ngModel)]="amount" name="amount" required />
+      </div>
+
+      <div class="form-group">
+        <label>Coordinates</label>
+        <input type="text" [(ngModel)]="coordinates" name="coordinates" required />
+      </div>
+
+      <div class="modal-actions">
+        <button class="secondary" type="button">Cancel</button>
+        <button type="submit" [disabled]="form.invalid">Save</button>
+      </div>
+    </form>
+  </div>
+</div>

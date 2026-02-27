@@ -1,0 +1,33 @@
+<div class="vh-100 d-flex justify-content-center align-items-center bg-light">
+  <div class="card shadow-lg p-4" style="width: 400px; border-radius: 15px;">
+    <div class="text-center mb-4">
+      <h3 class="fw-bold">Log In</h3>
+    </div>
+    <form [formGroup]="loginForm" (ngSubmit)="submit()">
+      <div class="mb-3">
+        <label class="form-label">Login</label>
+        <input
+          type="text"
+          class="form-control"
+          formControlName="login"
+          placeholder="Enter login"
+        />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input
+          type="password"
+          class="form-control"
+          formControlName="password"
+          placeholder="Enter password"
+        />
+      </div>
+      <button
+        type="submit"
+        class="btn btn-primary w-100"
+        [disabled]="loginForm.invalid">
+        Login
+      </button>
+    </form>
+  </div>
+</div>

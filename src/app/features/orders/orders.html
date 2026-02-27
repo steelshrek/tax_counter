@@ -1,0 +1,78 @@
+<div class="orders-page">
+  <!-- Header -->
+  <header class="orders-header">
+    <div class="header_">
+      <h1 class="page-title">
+        TAX COUNTER
+      </h1>
+      <span class="orders-count" *ngIf="!loading()">
+            {{ orders().length }} orders
+          </span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="openImportCsv()">
+        Import CSV
+      </button>
+      <button class="btn btn-primary" (click)="openImportManual()">
+        Manual Import
+      </button>
+    </div>
+  </header>
+
+  <!-- Table -->
+  <main class="orders-content">
+    <div class="loading-state" *ngIf="loading()">
+      <div class="spinner"></div>
+      <p>Loading</p>
+    </div>
+
+    <div class="error-state" *ngIf="error()">
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary" (click)="loadOrders()">Retry</button>
+    </div>
+
+    <div class="empty-state" *ngIf="!loading() && !error() && orders().length === 0">
+      <h3>There is no orders</h3>
+      <div class="empty-actions">
+        <button class="btn btn-secondary" (click)="openImportCsv()">Import CSV</button>
+        <button class="btn btn-primary" (click)="openImportManual()">Import Manual</button>
+      </div>
+    </div>
+
+    <div class="table-wrapper" *ngIf="!loading() && !error() && orders().length > 0">
+      <table class="orders-table">
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Longitude</th>
+          <th>Latitude</th>
+          <th>Timestamp</th>
+          <th>Subtotal</th>
+          <th>Tax</th>
+          <th>Breakdowns</th>
+          <th>Jurisdictions</th>
+          <th>Tax amount</th>
+          <th>Total</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let order of orders(); trackBy: trackById">
+          <td class="order-number">{{ order.id }}</td>
+          <td class="longitude">{{order.longitude}}</td>
+          <td class="latitude">{{order.latitude}}</td>
+          <td class="order-timestamp">{{order.timestamp}}</td>
+          <td class="amount">{{ order.subtotal | number: '1.2-2' }}</td>
+          <td class="tax-rate">{{ order.taxRate*100}}%</td>
+          <td class="breakdowns">{{order.breakdowns}}</td>
+          <td class="jurisdictions">{{order.jurisdictions}}</td>
+          <td class="tax-amount">{{ order.taxAmount | number: '1.2-2' }}</td>
+          <td class="total">{{ order.totalAmount | number: '1.2-2' }}</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <router-outlet name="modal"></router-outlet>
+</div>
+
+
