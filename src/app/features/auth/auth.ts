@@ -18,7 +18,7 @@ export class Auth {
   errorMsg = signal('');
 
   loginForm = this.fb.group({
-    login:    ['', [Validators.required, Validators.email]],
+    login:    ['', [Validators.required]],
     password: ['', Validators.required],
   });
 
