@@ -1,19 +1,19 @@
 <div
-  class="modal fade show d-block"
   tabindex="-1"
-  style="background:rgba(0,0,0,.5)"
+  style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1050;display:flex;align-items:center;justify-content:center;padding:1.5rem"
   (click)="onBackdropClick($event)"
 >
   <div
-    class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+    class="m-0 w-100"
     [class.modal-xl]="stage() === 'preview' || stage() === 'confirming'"
     [class.modal-lg]="stage() === 'drop' || stage() === 'loading' || stage() === 'error'"
+    style="max-height:calc(100vh - 3rem);display:flex;flex-direction:column"
     (click)="$event.stopPropagation()"
   >
-    <div class="modal-content rounded-3 border-0 shadow-lg">
+    <div class="modal-content rounded-3 border-0 shadow-lg" style="height:100%;overflow:hidden;display:flex;flex-direction:column;background:#fff">
 
-      <!-- Header -->
-      <div class="modal-header border-bottom-0">
+
+      <div class="modal-header border-bottom-0 px-4 pt-4 pb-2">
         <div>
           <h5 class="modal-title fw-bold mb-0">
             <i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i>Import CSV
@@ -31,9 +31,8 @@
         <button type="button" class="btn-close" (click)="closeModal()"></button>
       </div>
 
-      <div class="modal-body pt-2">
+      <div class="modal-body p-4" style="overflow-y:auto;flex:1">
 
-        <!-- Drop zone -->
         <div
           *ngIf="stage() === 'drop' || stage() === 'error'"
           class="border rounded-3 d-flex flex-column align-items-center justify-content-center p-5 text-center"
@@ -43,7 +42,7 @@
           [class.bg-light]="!isDragover() && stage() !== 'error'"
           [class.border-danger]="stage() === 'error'"
           [class.bg-danger-subtle]="stage() === 'error'"
-          style="cursor:pointer;border-style:dashed!important;min-height:220px;transition:.15s"
+          style="cursor:pointer;border-style:dashed!important;min-height:300px;transition:.15s"
           (dragenter)="onDragEnter($event)"
           (dragover)="onDragOver($event)"
           (dragleave)="onDragLeave($event)"
@@ -70,19 +69,17 @@
           </p>
         </div>
 
-        <!-- Loading -->
+
         <div *ngIf="stage() === 'loading'" class="text-center py-5">
           <div class="spinner-border text-primary mb-3" role="status"></div>
           <p class="text-muted mb-0">Uploading file and calculating taxes...</p>
         </div>
 
-        <!-- Confirming -->
         <div *ngIf="stage() === 'confirming'" class="text-center py-5">
           <div class="spinner-border text-success mb-3" role="status"></div>
           <p class="text-muted mb-0">Saving {{ previewOrders().length }} orders...</p>
         </div>
 
-        <!-- Preview table -->
         <div *ngIf="stage() === 'preview'">
           <div class="table-responsive rounded-2 border" style="max-height:460px">
             <table class="table table-sm table-hover table-bordered align-middle mb-0" style="font-size:.8rem">
@@ -101,23 +98,61 @@
               </tr>
               </thead>
               <tbody>
-              <tr *ngFor="let order of previewOrders(); trackBy: trackById">
-                <td class="order-number">{{ order.id }}</td>
-                <td class="longitude">{{order.longitude}}</td>
-                <td class="latitude">{{order.latitude}}</td>
-                <td class="order-timestamp">{{order.timestamp}}</td>
-                <td class="amount">{{ order.subtotal | number: '1.2-2' }}</td>
-                <td class="tax-rate">{{ order.taxRate*100}}%</td>
-                <td class="breakdowns">{{order.breakdowns}}</td>
-                <td class="jurisdictions">{{order.jurisdictions}}</td>
-                <td class="tax-amount">{{ order.taxAmount | number: '1.2-2' }}</td>
-                <td class="total">{{ order.totalAmount | number: '1.2-2' }}</td>
-              </tr>
+              <ng-container *ngFor="let order of previewOrders(); trackBy: trackById; let i = index">
+
+                <tr>
+                  <td class="order-number">{{ order.id }}</td>
+                  <td class="longitude">{{ order.longitude }}</td>
+                  <td class="latitude">{{ order.latitude }}</td>
+                  <td class="order-timestamp" style="white-space:nowrap">{{ order.timestamp }}</td>
+                  <td class="amount">{{ order.subtotal | number: '1.2-2' }}</td>
+                  <td class="tax-rate">{{ order.taxRate * 100 }}%</td>
+
+                  <td class="text-center">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary border-0 p-0 px-2"
+                      (click)="toggleBreakdown(i)"
+                      [title]="expandedRows().has(i) ? 'Collapse' : 'Expand breakdowns'"
+                    >
+                      <i
+                        class="bi"
+                        [class.bi-chevron-down]="!expandedRows().has(i)"
+                        [class.bi-chevron-up]="expandedRows().has(i)"
+                      ></i>
+                    </button>
+                  </td>
+
+                  <td class="jurisdictions">{{ order.jurisdictions.join(', ') }}</td>
+                  <td class="tax-amount">{{ order.taxAmount | number: '1.2-2' }}</td>
+                  <td class="total">{{ order.totalAmount | number: '1.2-2' }}</td>
+                </tr>
+
+                <tr *ngIf="expandedRows().has(i)" class="table-light">
+                  <td colspan="10" class="py-2 px-3">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <span
+                          class="text-muted small fw-semibold text-uppercase me-1"
+                          style="letter-spacing:.04em"
+                        >
+                          Breakdowns:
+                        </span>
+                      <span
+                        *ngFor="let entry of getBreakdownEntries(order.breakdowns)"
+                        class="badge bg-primary bg-opacity-10 text-primary fw-normal px-2 py-1"
+                        style="font-size:.78rem"
+                      >
+                          {{ entry.key }}: {{ (entry.value * 100) | number:'1.1-2' }}%
+                        </span>
+                    </div>
+                  </td>
+                </tr>
+
+              </ng-container>
               </tbody>
             </table>
           </div>
 
-          <!-- Jurisdictions summary pill list -->
           <div class="mt-3" *ngIf="allJurisdictions().length">
             <small class="text-muted text-uppercase fw-semibold me-2" style="letter-spacing:.04em">
               Jurisdictions:
@@ -131,8 +166,7 @@
 
       </div>
 
-      <!-- Footer -->
-      <div class="modal-footer border-top-0">
+      <div class="modal-footer border-top-0 px-4 pb-4 pt-2">
         <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">
           {{ stage() === 'preview' ? 'Cancel' : 'Close' }}
         </button>
@@ -146,6 +180,7 @@
           Confirm import ({{ previewOrders().length }})
         </button>
       </div>
+
     </div>
   </div>
 </div>

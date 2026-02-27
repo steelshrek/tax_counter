@@ -46,9 +46,6 @@ export class Orders implements OnInit {
       { outlets: { modal: ['import-manual'] } },
     ]);
   }
-  closeModal() {
-    this.router.navigate(['/orders', { outlets: { modal: null } }]);
-  }
   trackById(_: number, order: Order) {
     return order.id;
   }

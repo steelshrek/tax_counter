@@ -1,55 +1,52 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
-import { HttpClient } from '@angular/common/http';
 
 @Component({
-  selector: 'app-login',
+  selector: 'app-auth',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './auth.html'
+  templateUrl: './auth.html',
+  styleUrls: ['./auth.css'],
 })
 export class Auth {
-  constructor(
-    private auth: AuthService,
-    private router: Router,
-  ) {}
+  private readonly authService = inject(AuthService);
+  private readonly fb          = inject(FormBuilder);
 
-  loading = false;
-  serverError = '';
+  loading  = signal(false);
+  errorMsg = signal('');
 
-  loginForm = new FormBuilder().group({
-    login: ['', [
-      Validators.required,
-    ]],
-    password: ['', [
-      Validators.required,
-      Validators.minLength(6)
-    ]]
+  loginForm = this.fb.group({
+    login:    ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
   });
 
   submit() {
-    if (this.loginForm.invalid) {
-      this.loginForm.markAllAsTouched();
-      return;
-    }
+    if (this.loginForm.invalid) return;
 
-    this.loading = true;
-    this.serverError = '';
+    this.loading.set(true);
+    this.errorMsg.set('');
 
     const { login, password } = this.loginForm.value;
 
-    this.auth.login(login!, password!).subscribe({
+    this.authService.login(login!, password!).subscribe({
       next: () => {
-        this.loading = false;
-        this.router.navigate(['/orders']);
+        // навигация уже внутри authService.login через router.navigate(['/orders'])
+        this.loading.set(false);
       },
-      error: () => {
-        this.loading = false;
-        this.serverError = 'Invalid email or password';
-      }
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMsg.set(
+          err.status === 401
+            ? 'Invalid email or password'
+            : err.error?.message || 'Something went wrong'
+        );
+      },
     });
+  }
+  isInvalid(field: string): boolean {
+    const c = this.loginForm.get(field);
+    return !!(c?.invalid && c?.touched);
   }
 }

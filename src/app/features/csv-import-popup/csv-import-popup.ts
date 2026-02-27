@@ -3,6 +3,7 @@ import {
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { OrdersService } from '../../core/orders.service';
 import { Order } from '../../core/orders.model';
+import {Router} from '@angular/router';
 
 type Stage = 'drop' | 'loading' | 'preview' | 'confirming' | 'error';
 
@@ -13,6 +14,7 @@ type Stage = 'drop' | 'loading' | 'preview' | 'confirming' | 'error';
   templateUrl:'csv-import-popup.html',
   styleUrl:'csv-import-popup.css',})
 export class CsvImportPopup {
+  private readonly router = inject(Router);
   private readonly svc = inject(OrdersService);
 
   @Output() close    = new EventEmitter<void>();
@@ -22,6 +24,7 @@ export class CsvImportPopup {
   isDragover    = signal(false);
   errorMsg      = signal('');
   previewOrders = signal<Order[]>([]);
+  expandedRows  = signal<Set<number>>(new Set());  // индексы раскрытых строк
 
   @HostListener('document:keydown.escape') onEsc() { this.closeModal(); }
 
@@ -53,7 +56,6 @@ export class CsvImportPopup {
       return;
     }
     this.stage.set('loading');
-    // POST multipart → API считает налоги → возвращает Order[]
     this.svc.importCsv(file).subscribe({
       next: (res) => {
         this.previewOrders.set(res.orders);
@@ -65,6 +67,7 @@ export class CsvImportPopup {
       },
     });
   }
+
   confirm() {
     this.stage.set('confirming');
     this.svc.confirmCsvImport(this.previewOrders()).subscribe({
@@ -78,18 +81,29 @@ export class CsvImportPopup {
       },
     });
   }
-  // Динамические ключи breakdowns из первой строки
-  breakdownKeys(): string[] {
-    const first = this.previewOrders()[0];
-    return first ? Object.keys(first.breakdowns) : [];
-  }
-  // Уникальные jurisdictions по всем заказам
+
   allJurisdictions(): string[] {
     const set = new Set<string>();
     this.previewOrders().forEach(o => o.jurisdictions.forEach(j => set.add(j)));
     return [...set];
   }
-  closeModal() { this.close.emit(); }
+
+
+  toggleBreakdown(index: number): void {
+    this.expandedRows.update((set) => {
+      const next = new Set(set);
+      next.has(index) ? next.delete(index) : next.add(index);
+      return next;
+    });
+  }
+
+  getBreakdownEntries(breakdowns: { [key: string]: number }): { key: string; value: number }[] {
+    return Object.entries(breakdowns).map(([key, value]) => ({ key, value }));
+  }
+
+  closeModal() {
+    this.router.navigate(['/orders', { outlets: { modal: null } }]);
+  }
   trackById(_: number, order: Order) {
     return order.id;
   }

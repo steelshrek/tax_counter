@@ -165,12 +165,3 @@ tfoot td {
 }
 .totals-label { color: #666; font-size: 0.85rem; }
 
-.status-badge {
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.status-badge[data-status="pending"]   { background: #fff3e0; color: #e65100; }
-.status-badge[data-status="processed"] { background: #e3f2fd; color: #1565c0; }
-.status-badge[data-status="paid"]      { background: #e8f5e9; color: #2e7d32; }

@@ -1,33 +1,58 @@
-<div class="vh-100 d-flex justify-content-center align-items-center bg-light">
-  <div class="card shadow-lg p-4" style="width: 400px; border-radius: 15px;">
-    <div class="text-center mb-4">
-      <h3 class="fw-bold">Log In</h3>
+<div class="page min-vh-100 d-flex flex-column">
+  <nav class="header">
+        <span class="page-title fw-bold text-uppercase">
+          TAX COUNTER
+        </span>
+  </nav>
+  <div class="flex-grow-1 d-flex align-items-center justify-content-center p-3">
+    <div class="card border-0 shadow-lg rounded-4 p-4" style="width:100%;max-width:400px">
+
+      <div class="mb-4">
+        <h4 class="fw-bold mb-1" style="color:#1a1d2e">Log In</h4>
+        <p class="text-muted small mb-0">Sign in to your account</p>
+      </div>
+      <form [formGroup]="loginForm" (ngSubmit)="submit()">
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-uppercase text-muted" style="letter-spacing:.06em">
+            Login
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="login"
+            placeholder="Enter login"
+            [class.is-invalid]="isInvalid('login')"
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-uppercase text-muted" style="letter-spacing:.06em">
+            Password
+          </label>
+          <input
+            type="password"
+            class="form-control"
+            formControlName="password"
+            placeholder="Enter password"
+            [class.is-invalid]="isInvalid('password')"
+          />
+        </div>
+        <div class="alert alert-danger py-2 small" *ngIf="errorMsg()">
+          {{ errorMsg() }}
+        </div>
+        <button
+          type="submit"
+          class="btn w-100 fw-semibold mt-1 d-flex align-items-center justify-content-center"
+          style="background:#6c6fc5;color:#fff;border-radius:8px;min-height:42px"
+          [disabled]="loginForm.invalid || loading()"
+        >
+          <span *ngIf="!loading()">Login</span>
+          <span
+            *ngIf="loading()"
+            class="spinner-border spinner-border-sm"
+            role="status"
+          ></span>
+        </button>
+      </form>
     </div>
-    <form [formGroup]="loginForm" (ngSubmit)="submit()">
-      <div class="mb-3">
-        <label class="form-label">Login</label>
-        <input
-          type="text"
-          class="form-control"
-          formControlName="login"
-          placeholder="Enter login"
-        />
-      </div>
-      <div class="mb-3">
-        <label class="form-label">Password</label>
-        <input
-          type="password"
-          class="form-control"
-          formControlName="password"
-          placeholder="Enter password"
-        />
-      </div>
-      <button
-        type="submit"
-        class="btn btn-primary w-100"
-        [disabled]="loginForm.invalid">
-        Login
-      </button>
-    </form>
   </div>
 </div>

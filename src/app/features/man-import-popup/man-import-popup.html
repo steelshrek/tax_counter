@@ -1,22 +1,213 @@
-<div class="overlay">
-  <div class="modal">
-    <h3>Add Order</h3>
+<div
+  tabindex="-1"
+  style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1050;display:flex;align-items:center;justify-content:center;padding:1.5rem"
+  (click)="onBackdropClick($event)"
+>
+  <div class="modal-lg m-0 w-100" style="max-height:calc(100vh - 3rem);display:flex;flex-direction:column" (click)="$event.stopPropagation()">
+    <div class="modal-content rounded-3 border-0 shadow-lg" style="height:100%;overflow:hidden;display:flex;flex-direction:column;background:#fff">
 
-    <form (ngSubmit)="submit()" #form="ngForm">
-      <div class="form-group">
-        <label>Amount</label>
-        <input type="number" [(ngModel)]="amount" name="amount" required />
+      <div class="modal-header border-bottom-0 px-4 pt-4 pb-2">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Add Order Manually
+          </h5>
+          <small class="text-muted">
+            Fill in coordinates and subtotal — taxes will be calculated automatically
+          </small>
+        </div>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
       </div>
 
-      <div class="form-group">
-        <label>Coordinates</label>
-        <input type="text" [(ngModel)]="coordinates" name="coordinates" required />
+      <div class="modal-body p-4" style="overflow-y:auto;flex:1">
+
+        <div *ngIf="stage() === 'submitting'" class="text-center py-5">
+          <div class="spinner-border text-primary mb-3" role="status"></div>
+          <p class="text-muted mb-0">Saving order...</p>
+        </div>
+
+        <div *ngIf="stage() === 'success'" class="text-center py-5">
+          <i class="bi bi-check-circle-fill text-success mb-3 d-block" style="font-size:3rem"></i>
+          <p class="fw-semibold fs-5 mb-1">Order saved successfully</p>
+          <p class="text-muted small mb-0" *ngIf="savedOrder()">
+            ID: <strong>{{ savedOrder()!.id }}</strong> ·
+            Total: <strong>${{ savedOrder()!.totalAmount | number:'1.2-2' }}</strong>
+          </p>
+        </div>
+
+        <form
+          *ngIf="stage() === 'form' || stage() === 'error'"
+          [formGroup]="form"
+          autocomplete="off"
+        >
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">
+                Longitude <span class="text-danger">*</span>
+              </label>
+              <input
+                formControlName="longitude"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="isInvalid('longitude')"
+                placeholder="-78.86718664"
+              />
+              <div class="invalid-feedback">{{ getErr('longitude') }}</div>
+            </div>
+
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">
+                Latitude <span class="text-danger">*</span>
+              </label>
+              <input
+                formControlName="latitude"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="isInvalid('latitude')"
+                placeholder="42.01246326"
+              />
+              <div class="invalid-feedback">{{ getErr('latitude') }}</div>
+            </div>
+
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">
+                Subtotal <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input
+                  formControlName="subtotal"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  class="form-control"
+                  [class.is-invalid]="isInvalid('subtotal')"
+                  placeholder="120.00"
+                />
+                <div class="invalid-feedback">{{ getErr('subtotal') }}</div>
+              </div>
+            </div>
+
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label small fw-semibold text-uppercase text-muted">
+                Timestamp <span class="text-danger">*</span>
+              </label>
+              <input
+                formControlName="timestamp"
+                type="datetime-local"
+                class="form-control"
+                [class.is-invalid]="isInvalid('timestamp')"
+              />
+              <div class="invalid-feedback">{{ getErr('timestamp') }}</div>
+            </div>
+          </div>
+
+          <!-- Tax calculating spinner -->
+          <div *ngIf="taxLoading()" class="d-flex align-items-center gap-2 text-muted small mb-3">
+            <div class="spinner-border spinner-border-sm text-primary flex-shrink-0" role="status"></div>
+            Calculating taxes for these coordinates...
+          </div>
+
+          <div *ngIf="stage() === 'error' && !taxLoading()" class="alert alert-danger d-flex gap-2 py-2 align-items-center small mb-3">
+            <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+            {{ errorMsg() }}
+          </div>
+
+          <div
+            class="card border rounded-3 overflow-hidden"
+            [class.border-primary]="calcOrder() !== null"
+          >
+            <div class="card-header bg-light d-flex align-items-center gap-2 py-2">
+                  <span class="small fw-semibold text-uppercase text-muted" style="letter-spacing:.04em">
+                    Calculated Tax Details
+                  </span>
+              <span class="badge ms-auto" [class.bg-primary]="calcOrder()" [class.bg-secondary]="!calcOrder()">
+                    {{ calcOrder() ? 'Auto-filled' : 'Awaiting valid input' }}
+                  </span>
+            </div>
+
+            <div class="card-body p-0">
+              <div class="row g-0">
+
+                <div class="col-md-4 p-3 border-end">
+                  <p class="small text-uppercase text-muted fw-semibold mb-2" style="letter-spacing:.04em">Summary</p>
+                  <div class="d-flex justify-content-between py-1 border-bottom small">
+                    <span class="text-muted">Tax rate</span>
+                    <span class="fw-semibold text-warning">
+                          {{ calcOrder() ? ((calcOrder()!.taxRate * 100) | number:'1.2-2') + '%' : '—' }}
+                        </span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1 border-bottom small">
+                    <span class="text-muted">Tax amount</span>
+                    <span class="fw-semibold text-danger">
+                          {{ calcOrder() ? ('$' + (calcOrder()!.taxAmount | number:'1.2-2')) : '—' }}
+                        </span>
+                  </div>
+                  <div class="d-flex justify-content-between py-2 mt-1 px-2 rounded-2 bg-primary bg-opacity-10 small">
+                    <span class="fw-semibold text-primary">Total</span>
+                    <span class="fw-bold text-primary">
+                          {{ calcOrder() ? ('$' + (calcOrder()!.totalAmount | number:'1.2-2')) : '—' }}
+                        </span>
+                  </div>
+                </div>
+
+                <div class="col-md-4 p-3 border-end">
+                  <p class="small text-uppercase text-muted fw-semibold mb-2" style="letter-spacing:.04em">Breakdowns</p>
+                  <ng-container *ngIf="calcOrder(); else noData">
+                    <div
+                      *ngFor="let entry of breakdownEntries()"
+                      class="d-flex justify-content-between py-1 border-bottom small"
+                    >
+                      <span class="text-muted">{{ entry.key }}</span>
+                      <span class="fw-semibold">{{ (entry.value * 100) | number:'1.1-2' }}%</span>
+                    </div>
+                  </ng-container>
+                  <ng-template #noData>
+                    <p class="text-muted small mb-0">—</p>
+                  </ng-template>
+                </div>
+
+                <div class="col-md-4 p-3">
+                  <p class="small text-uppercase text-muted fw-semibold mb-2" style="letter-spacing:.04em">Jurisdictions</p>
+                  <ng-container *ngIf="calcOrder()?.jurisdictions?.length; else noJuris">
+                        <span
+                          *ngFor="let j of calcOrder()!.jurisdictions"
+                          class="badge bg-secondary bg-opacity-25 text-secondary me-1 mb-1 fw-normal"
+                        >{{ j }}</span>
+                  </ng-container>
+                  <ng-template #noJuris>
+                    <p class="text-muted small mb-0">—</p>
+                  </ng-template>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </form>
       </div>
 
-      <div class="modal-actions">
-        <button class="secondary" type="button">Cancel</button>
-        <button type="submit" [disabled]="form.invalid">Save</button>
+      <div class="modal-footer border-top-0 px-4 pb-4 pt-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">
+          Cancel
+        </button>
+        <button
+          *ngIf="stage() === 'form' || stage() === 'error'"
+          type="button"
+          class="btn btn-primary"
+          [disabled]="form.invalid || !calcOrder() || taxLoading()"
+          (click)="submit()"
+        >
+          <i class="bi bi-check-lg me-1"></i>Confirm &amp; Save
+        </button>
+        <button
+          *ngIf="stage() === 'success'"
+          type="button"
+          class="btn btn-success"
+          (click)="closeModal()"
+        >
+          <i class="bi bi-check-all me-1"></i>Done
+        </button>
       </div>
-    </form>
+    </div>
   </div>
 </div>
