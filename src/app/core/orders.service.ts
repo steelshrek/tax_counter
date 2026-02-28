@@ -6,7 +6,7 @@ import { catchError } from 'rxjs/operators';
 import {Order, OrderOutput, OrderImportResponse, OrdersBulkImportResponse} from './orders.model';
 
 export const environment = {
-  apiUrl: 'http://localhost:3000/api',
+  apiUrl: '/api',
 };
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
